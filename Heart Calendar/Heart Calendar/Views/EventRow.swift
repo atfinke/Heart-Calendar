@@ -2,18 +2,10 @@ import SwiftUI
 
 struct EventRow: View {
     let event: CalendarEvent
-    let reference: CalendarEvent?
+    let selected: Bool
 
     @ScaledMetric(relativeTo: .title) private var pointSize = 27
     @Environment(\.dynamicTypeSize) private var size
-
-    private var selected: Bool { reference?.id == event.id }
-
-    private var difference: String? {
-        guard !selected, let bpm = event.bpm, let other = reference?.bpm else { return nil }
-        let delta = bpm - other
-        return delta.formatted(.number.sign(strategy: .always(includingZero: false)))
-    }
 
     var body: some View {
         let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
@@ -50,23 +42,11 @@ struct EventRow: View {
 
     @ViewBuilder private var average: some View {
         if let bpm = event.bpm {
-            VStack(alignment: .trailing, spacing: 1) {
-                HStack(spacing: 7) {
-                    if selected {
-                        Image(systemName: "heart.fill").font(.subheadline)
-                    }
-                    Text(bpm, format: .number)
-                        .font(.system(size: pointSize, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                }
+            Text(bpm, format: .number)
+                .font(.system(size: pointSize, weight: .bold, design: .rounded))
+                .monospacedDigit()
                 .foregroundStyle(selected ? Color.heart : .primary)
-                if let difference {
-                    Text(difference)
-                        .font(.footnote.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .fixedSize()
+                .fixedSize()
         } else {
             Text("—").font(.title3).foregroundStyle(.tertiary)
         }
@@ -74,8 +54,6 @@ struct EventRow: View {
 
     private var spokenAverage: String {
         guard let bpm = event.bpm else { return "No heart rate readings" }
-        let value = "\(bpm) beats per minute"
-        if let reference, let difference { return "\(value), \(difference) compared with \(reference.title)" }
-        return value
+        return "\(bpm) beats per minute"
     }
 }

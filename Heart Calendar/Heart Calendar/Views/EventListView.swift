@@ -25,7 +25,7 @@ struct EventListView: View {
                     timeline(for: week)
                 }
             } else {
-                timeline(for: model.window)
+                timeline(for: model.displayedWindow)
             }
         }
         .background { HeartBackground(height: model.window.period == .week ? 330 : 160) }
@@ -52,18 +52,23 @@ struct EventListView: View {
     private func timeline(for window: EventWindow) -> some View {
         let page = model.page(for: window)
         let selected = page.event(id: model.selection)
+        let isWeek = window.period == .week
+        let waiting = !isWeek && window != model.window
+        let fade = !isWeek && !reduceMotion && page.state != .loading
         return ScrollView {
             LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                if window.period != .week { controls }
-                if window.period == .week && !page.measured.isEmpty {
+                if !isWeek { controls }
+                if isWeek && !page.measured.isEmpty {
                     WeekChart(window: window, events: page.measured, selected: selected,
-                              pick: compare)
+                              pick: select)
                         .padding(.horizontal, -5)
                         .padding(.bottom, 8)
                 }
                 if page.measured.isEmpty {
                     emptyState(page)
                         .padding(.top, 32)
+                        .allowsHitTesting(!waiting)
+                        .accessibilityHidden(waiting)
                 } else {
                     if let start = page.readableFrom, start > window.interval.start {
                         Label(historyNote(from: start), systemImage: "heart.text.clipboard")
@@ -74,24 +79,32 @@ struct EventListView: View {
                     }
                     Section {
                         ForEach(page.measured, id: \.rowID) { event in
-                            Button { compare(event) } label: {
-                                EventRow(event: event, reference: selected)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(model.selection == event.id ? "Stop comparing" : "Compare heart rates")
+                            eventButton(event, selected: selected?.id == event.id)
+                                .allowsHitTesting(!waiting)
+                                .accessibilityHidden(waiting)
                         }
                     } header: {
-                        sorting(reference: selected).transaction { $0.animation = nil }
+                        sorting
                     }
                 }
                 if !model.hideMissing && !page.missing.isEmpty { missingEvents(page) }
             }
+            .animation(fade ? .easeInOut(duration: 0.16) : nil, value: window)
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
             .frame(maxWidth: 620)
             .frame(maxWidth: .infinity)
         }
         .refreshable { await model.reload().value }
+    }
+
+    private func eventButton(_ event: CalendarEvent, selected: Bool) -> some View {
+        Button { select(event) } label: {
+            EventRow(event: event, selected: selected)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(selected ? "Clear selection" : "Highlight event")
+        .transition(.opacity)
     }
 
     @ViewBuilder private func missingEvents(_ page: TimelinePage) -> some View {
@@ -102,7 +115,8 @@ struct EventListView: View {
             .padding(.bottom, 10)
             .accessibilityAddTraits(.isHeader)
         ForEach(page.missing, id: \.rowID) { event in
-            EventRow(event: event, reference: nil)
+            EventRow(event: event, selected: false)
+                .transition(.opacity)
         }
     }
 
@@ -128,7 +142,7 @@ struct EventListView: View {
         .padding(.bottom, 6)
     }
 
-    private func sorting(reference: CalendarEvent?) -> some View {
+    private var sorting: some View {
         @Bindable var model = model
         return HStack {
             Menu {
@@ -147,28 +161,13 @@ struct EventListView: View {
             }
             .accessibilityLabel("Sort events, \(model.order.title)")
             Spacer()
-            if let reference, let bpm = reference.bpm {
-                Button { compare(reference) } label: {
-                    HStack(spacing: 5) {
-                        ViewThatFits(in: .horizontal) {
-                            Text("vs. \(reference.title) · \(bpm) BPM").lineLimit(1)
-                            Text("vs. \(bpm) BPM")
-                        }
-                        Image(systemName: "xmark.circle.fill")
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
-                }
-                .accessibilityLabel("Stop comparing with \(reference.title), \(bpm) beats per minute")
-            } else {
-                HStack(spacing: 4) {
-                    Image(systemName: "heart.fill").imageScale(.small).foregroundStyle(Color.heart)
-                    Text("Avg BPM").foregroundStyle(.secondary)
-                }
-                .font(.subheadline.weight(.medium))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Average beats per minute")
+            HStack(spacing: 4) {
+                Image(systemName: "heart.fill").imageScale(.small).foregroundStyle(Color.heart)
+                Text("Avg BPM").foregroundStyle(.secondary)
             }
+            .font(.subheadline.weight(.medium))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Average beats per minute")
         }
         .background(.background)
     }
@@ -234,7 +233,7 @@ struct EventListView: View {
         model.show(model.window.period, containing: model.window.adjacent(-1))
     }
 
-    private func compare(_ event: CalendarEvent) {
+    private func select(_ event: CalendarEvent) {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
             model.toggle(event)
         }

@@ -17,7 +17,7 @@ struct WeekChart: View {
             ForEach(window.days, id: \.self) { date in
                 let readings = (groups[date] ?? []).sorted(by: EventOrder.oldest.precedes)
                 WeekDay(date: date, readings: readings, marked: marked,
-                        comparing: selected != nil, factor: plotHeight / scale, pick: pick)
+                        hasSelection: selected != nil, factor: plotHeight / scale, pick: pick)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -36,7 +36,7 @@ private struct WeekDay: View {
     let date: Date
     let readings: [CalendarEvent]
     let marked: CalendarEvent?
-    let comparing: Bool
+    let hasSelection: Bool
     let factor: CGFloat
     let pick: (CalendarEvent) -> Void
 
@@ -46,10 +46,10 @@ private struct WeekDay: View {
         readings.first { $0.id == marked?.id }
     }
 
-    private var selected: Bool { comparing && marker != nil }
+    private var selected: Bool { hasSelection && marker != nil }
 
     private var next: CalendarEvent? {
-        guard comparing, let index = readings.firstIndex(where: { $0.id == marked?.id }) else {
+        guard hasSelection, let index = readings.firstIndex(where: { $0.id == marked?.id }) else {
             return readings.first
         }
         return readings.dropFirst(index + 1).first
@@ -71,7 +71,7 @@ private struct WeekDay: View {
             .buttonStyle(.plain)
             .accessibilityLabel(name)
             .accessibilityValue(accessibilitySummary)
-            .accessibilityHint(next.map { "Compare with \($0.title)" } ?? "Stop comparing")
+            .accessibilityHint(next.map { "Highlight \($0.title)" } ?? "Clear selection")
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
@@ -88,7 +88,7 @@ private struct WeekDay: View {
     private var bars: some View {
         let gap: CGFloat = readings.count > 10 ? 0 : readings.count > 4 ? 1 : 3
         return VStack(spacing: 4) {
-            if !comparing, let bpm = marker?.bpm {
+            if !hasSelection, let bpm = marker?.bpm {
                 HStack(spacing: 2) {
                     Image(systemName: "heart.fill").imageScale(.small)
                     Text(bpm, format: .number)
@@ -101,10 +101,10 @@ private struct WeekDay: View {
             HStack(alignment: .bottom, spacing: gap) {
                 ForEach(readings) { event in
                     HeartBar(height: CGFloat(event.bpm ?? 0) * factor,
-                             muted: comparing && event.id != marked?.id)
+                             muted: hasSelection && event.id != marked?.id)
                         .frame(maxWidth: 13)
                         .overlay(alignment: .bottom) {
-                            if comparing, event.id == marked?.id, let bpm = event.bpm {
+                            if hasSelection, event.id == marked?.id, let bpm = event.bpm {
                                 // Use the selected bar's center but clear every bar in this day.
                                 let tallest = CGFloat(readings.compactMap(\.bpm).max() ?? bpm) * factor
                                 Text(bpm, format: .number)

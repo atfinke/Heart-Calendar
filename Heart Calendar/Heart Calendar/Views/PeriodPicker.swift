@@ -5,6 +5,7 @@ struct PeriodPicker: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let displayed = model.displayedWindow
         HStack(spacing: 8) {
             Menu {
                 if !model.isCurrent {
@@ -19,7 +20,7 @@ struct PeriodPicker: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Text(model.window.title)
+                    Text(displayed.title)
                         .font(.title3.weight(.semibold))
                         .multilineTextAlignment(.leading)
                         .minimumScaleFactor(0.85)
@@ -28,11 +29,18 @@ struct PeriodPicker: View {
                 }
                 .foregroundStyle(Color.primary)
                 .frame(minHeight: 44)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: model.window)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: displayed)
             }
-            .accessibilityLabel("\(model.window.period.title), \(model.window.title)")
+            .accessibilityLabel("\(displayed.period.title), \(displayed.title)")
             .accessibilityHint("Change date range")
             Spacer()
+                .overlay {
+                    if displayed != model.window {
+                        DelayedProgress(title: "Matching events…")
+                            .labelsHidden()
+                            .controlSize(.small)
+                    }
+                }
             HStack(spacing: 0) {
                 step(-1, symbol: "chevron.backward")
                 step(1, symbol: "chevron.forward")

@@ -46,7 +46,7 @@ struct OnboardingView: View {
                         Text("Heart Calendar")
                             .font(.largeTitle.bold())
                             .accessibilityAddTraits(.isHeader)
-                        Text("Each bar shows your average heart rate during one event. Tap an event to compare.")
+                        Text("Each bar shows your average heart rate for one event. Tap an event to highlight it.")
                             .font(.title3)
                             .foregroundStyle(.secondary)
                     }

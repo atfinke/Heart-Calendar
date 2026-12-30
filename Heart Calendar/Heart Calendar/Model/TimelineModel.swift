@@ -20,6 +20,13 @@ final class TimelineModel {
     var isLoading: Bool { pages[window] == nil }
     var selection: String?
 
+    // While another list loads, keep the last result and its date together.
+    // Week pages stay tied to the continuous position of the pager.
+    var displayedWindow: EventWindow {
+        guard window.period != .week, isLoading else { return window }
+        return pages.keys.first(where: { $0.period != .week }) ?? window
+    }
+
     func page(for window: EventWindow) -> TimelinePage {
         pages[window] ?? TimelinePage(window: window)
     }
@@ -121,9 +128,11 @@ final class TimelineModel {
         prefetchTask?.cancel()
         let requested = window
         let nearby = requested.pages(through: now)
-        // Retain the outgoing page for the slide. A refresh invalidates all other weeks.
         pages = pages.filter { key, page in
-            page.state == .ready && (navigating ? nearby.contains(key) : key == requested)
+            guard page.state == .ready else { return false }
+            if requested.period != .week { return key.period != .week }
+            // Retain adjacent weeks for the slide, but invalidate them on refresh.
+            return navigating ? nearby.contains(key) : key == requested
         }
         let task = Task {
             do {
@@ -136,7 +145,7 @@ final class TimelineModel {
             } catch {
                 guard !Task.isCancelled else { return }
                 selection = nil
-                pages[requested] = TimelinePage(window: requested, state: .failed)
+                publish(TimelinePage(window: requested, state: .failed))
                 return
             }
 
@@ -160,9 +169,18 @@ final class TimelineModel {
         let result = try await heartReader.measure(source, through: now)
         try Task.checkCancellation()
         if target == window { calendars = result.calendars }
-        pages[target] = TimelinePage(window: target, state: .ready,
-                                     measured: result.events.filter { $0.bpm != nil }.sorted(by: order.precedes),
-                                     missing: result.events.filter { $0.bpm == nil }.sorted(by: order.precedes),
-                                     readableFrom: result.readableFrom)
+        publish(TimelinePage(window: target, state: .ready,
+                             measured: result.events.filter { $0.bpm != nil }.sorted(by: order.precedes),
+                             missing: result.events.filter { $0.bpm == nil }.sorted(by: order.precedes),
+                             readableFrom: result.readableFrom))
+    }
+
+    private func publish(_ page: TimelinePage) {
+        if page.window.period == .week {
+            pages[page.window] = page
+        } else {
+            // A single assignment swaps the old list for its complete replacement.
+            pages = [page.window: page]
+        }
     }
 }
