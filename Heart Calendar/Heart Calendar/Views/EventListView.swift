@@ -42,11 +42,22 @@ struct EventListView: View {
     }
 
     private var controls: some View {
-        VStack(spacing: 0) {
-            heading
+        HStack(spacing: 12) {
             PeriodPicker(model: model)
-                .padding(.vertical, 6)
+            Button {
+                showingCalendars = true
+            } label: {
+                Image(systemName: "calendar")
+                    .font(.title3.weight(.medium))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("Calendars")
         }
+        .padding(.top, 12)
+        .padding(.bottom, 6)
     }
 
     private func timeline(for window: EventWindow) -> some View {
@@ -118,28 +129,6 @@ struct EventListView: View {
             EventRow(event: event, selected: false)
                 .transition(.opacity)
         }
-    }
-
-    private var heading: some View {
-        HStack(spacing: 8) {
-            Text("Heart Calendar")
-                .font(.largeTitle.bold())
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-            Button {
-                showingCalendars = true
-            } label: {
-                Image(systemName: "calendar")
-                    .font(.title3.weight(.medium))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .accessibilityLabel("Calendars")
-        }
-        .padding(.top, 12)
-        .padding(.bottom, 6)
     }
 
     private var sorting: some View {

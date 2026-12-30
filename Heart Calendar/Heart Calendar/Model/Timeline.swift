@@ -82,6 +82,22 @@ struct EventWindow: Hashable, Sendable {
         (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: interval.start) }
     }
 
+    // Preserve both years when a past week straddles New Year’s Day.
+    var compactTitle: String {
+        let start = interval.start
+        switch period {
+        case .month:
+            return start.formatted(.dateTime.month(.abbreviated).year())
+        case .week:
+            let last = interval.end.addingTimeInterval(-1)
+            guard !calendar.isDate(start, equalTo: last, toGranularity: .year) else { return title }
+            let style = Date.FormatStyle.dateTime.month(.defaultDigits).day().year(.twoDigits)
+            return "\(start.formatted(style))–\(last.formatted(style))"
+        case .day, .year:
+            return title
+        }
+    }
+
     var title: String {
         let start = interval.start
         let last = interval.end.addingTimeInterval(-1)

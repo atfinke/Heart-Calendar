@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PeriodPicker: View {
     let model: TimelineModel
+    @ScaledMetric(relativeTo: .title2) private var titleSize: CGFloat = 24
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -19,21 +20,12 @@ struct PeriodPicker: View {
                     }
                 }
             } label: {
-                HStack(spacing: 6) {
-                    Text(displayed.title)
-                        .font(.title3.weight(.semibold))
-                        .multilineTextAlignment(.leading)
-                        .minimumScaleFactor(0.85)
-                        .contentTransition(.opacity)
-                    Image(systemName: "chevron.down").font(.caption.bold()).foregroundStyle(.secondary)
-                }
-                .foregroundStyle(Color.primary)
-                .frame(minHeight: 44)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: displayed)
+                dateLabel(displayed)
             }
+            .accessibilityAddTraits(.isHeader)
             .accessibilityLabel("\(displayed.period.title), \(displayed.title)")
             .accessibilityHint("Change date range")
-            Spacer()
+            Spacer(minLength: 0)
                 .overlay {
                     if displayed != model.window {
                         DelayedProgress(title: "Matching events…")
@@ -46,8 +38,26 @@ struct PeriodPicker: View {
                 step(1, symbol: "chevron.forward")
                     .disabled(model.isCurrent)
             }
-            .glassEffect()
+            .glassEffect(.regular, in: .capsule)
         }
+    }
+
+    private func dateLabel(_ window: EventWindow) -> some View {
+        HStack(spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                Text(window.title).fixedSize()
+                Text(window.compactTitle).minimumScaleFactor(0.65)
+            }
+            .font(.system(size: titleSize, weight: .bold))
+            .lineLimit(1)
+            .contentTransition(.opacity)
+            Image(systemName: "chevron.down")
+                .font(.subheadline.bold())
+                .foregroundStyle(.secondary)
+        }
+        .foregroundStyle(Color.primary)
+        .frame(minHeight: 44)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: window)
     }
 
     private func step(_ offset: Int, symbol: String) -> some View {
