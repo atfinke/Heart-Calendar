@@ -1,6 +1,6 @@
 # Heart Calendar
 
-Heart Calendar shows your average heart rate during each calendar event. Each bar represents one event. Tap a day to cycle through its events, or tap a row to compare the rest of the list against it. Tap the same row again to clear the comparison.
+Heart Calendar shows your average heart rate during each calendar event. Each bar represents one event. In Week view, swipe across the chart or event list to change weeks, or use the arrows beside the date range. Tap a day to cycle through its events, or tap a row to compare the rest of the list against it. Tap the same row again to clear the comparison.
 
 ## Run the app
 

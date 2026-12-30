@@ -10,28 +10,24 @@ final class TimelineModel {
     private let heartReader = HeartRateReader()
     private var anchor: Date?
     @ObservationIgnored private var loadingTask: Task<Void, Never>?
+    @ObservationIgnored private var prefetchTask: Task<Void, Never>?
     @ObservationIgnored private var observers: [NotificationCenter.ObservationToken] = []
 
     private(set) var window: EventWindow
     private(set) var calendars: [EventCalendar] = []
     private(set) var selectedCalendars: Set<String>?
-    private(set) var measured: [CalendarEvent] = []
-    private(set) var missing: [CalendarEvent] = []
-    private(set) var readableFrom: Date?
-    private(set) var isLoading = true
-    private(set) var failed = false
-
+    private var pages: [EventWindow: TimelinePage] = [:]
+    var isLoading: Bool { pages[window] == nil }
     var selection: String?
-    var selectedEvent: CalendarEvent? {
-        guard let selection else { return nil }
-        return measured.first { $0.id == selection }
+
+    func page(for window: EventWindow) -> TimelinePage {
+        pages[window] ?? TimelinePage(window: window)
     }
 
     var order: EventOrder {
         didSet {
             defaults.set(order.rawValue, forKey: "SortStyle")
-            measured.sort(by: order.precedes)
-            missing.sort(by: order.precedes)
+            for key in pages.keys { pages[key]?.sort(by: order) }
         }
     }
 
@@ -60,8 +56,9 @@ final class TimelineModel {
         guard requested.interval.start <= now, requested != window else { return }
         anchor = requested.interval.end <= now ? date : nil
         window = requested
+        selection = nil
         defaults.set(period.rawValue, forKey: "Timespan")
-        reload(clear: true)
+        load(through: now, navigating: true)
     }
 
     func changePeriod(_ period: Period) {
@@ -72,6 +69,7 @@ final class TimelineModel {
         guard selectedCalendars != ids else { return }
         selectedCalendars = ids
         defaults.set(ids?.sorted(), forKey: "calendarIdentifiers")
+        pages.removeAll()
         reload()
     }
 
@@ -101,49 +99,70 @@ final class TimelineModel {
     func suspend() {
         observers.removeAll()
         loadingTask?.cancel()
+        prefetchTask?.cancel()
         // Health access can change in Settings. Never display the old readings on return.
-        resetEvents(keepingSelection: true)
-        isLoading = true
+        pages.removeAll()
     }
 
     @discardableResult
-    func reload(clear: Bool = false, after delay: Duration = .zero) -> Task<Void, Never> {
-        loadingTask?.cancel()
+    func reload(after delay: Duration = .zero) -> Task<Void, Never> {
         let now = Date.now
         let requested = EventWindow(window.period, containing: anchor ?? now)
-        if clear || requested != window {
+        if requested != window {
             window = requested
-            resetEvents()
+            selection = nil
         }
-        isLoading = true
-        failed = false
+        return load(through: now, navigating: false, after: delay)
+    }
+
+    @discardableResult
+    private func load(through now: Date, navigating: Bool, after delay: Duration = .zero) -> Task<Void, Never> {
+        loadingTask?.cancel()
+        prefetchTask?.cancel()
+        let requested = window
+        let nearby = requested.pages(through: now)
+        // Retain the outgoing page for the slide. A refresh invalidates all other weeks.
+        pages = pages.filter { key, page in
+            page.state == .ready && (navigating ? nearby.contains(key) : key == requested)
+        }
         let task = Task {
             do {
                 if delay > .zero { try await Task.sleep(for: delay) }
-                let source = try await calendarReader.load(window: requested, selection: selectedCalendars, now: now)
+                if !navigating || pages[requested] == nil || isCurrent {
+                    try await read(requested, through: now)
+                }
                 try Task.checkCancellation()
-                calendars = source.calendars
-                let result = try await heartReader.measure(source, through: now)
-                try Task.checkCancellation()
-                measured = result.events.filter { $0.bpm != nil }.sorted(by: order.precedes)
-                missing = result.events.filter { $0.bpm == nil }.sorted(by: order.precedes)
-                readableFrom = result.readableFrom
-                if selectedEvent == nil { selection = nil }
+                if pages[requested]?.event(id: selection) == nil { selection = nil }
             } catch {
                 guard !Task.isCancelled else { return }
-                resetEvents()
-                failed = true
+                selection = nil
+                pages[requested] = TimelinePage(window: requested, state: .failed)
+                return
             }
-            isLoading = false
+
+            // Finish the visible request first. Only warm immediate neighbors, one at a time.
+            prefetchTask = Task(priority: .utility) {
+                for other in nearby where other != requested && pages[other] == nil {
+                    guard !Task.isCancelled else { return }
+                    // A failed prefetch is retried when that week becomes visible.
+                    try? await read(other, through: now)
+                }
+            }
         }
         loadingTask = task
         return task
     }
 
-    private func resetEvents(keepingSelection: Bool = false) {
-        if !keepingSelection { selection = nil }
-        measured = []
-        missing = []
-        readableFrom = nil
+    private func read(_ target: EventWindow, through now: Date) async throws {
+        try Task.checkCancellation()
+        let source = try await calendarReader.load(window: target, selection: selectedCalendars, now: now)
+        try Task.checkCancellation()
+        let result = try await heartReader.measure(source, through: now)
+        try Task.checkCancellation()
+        if target == window { calendars = result.calendars }
+        pages[target] = TimelinePage(window: target, state: .ready,
+                                     measured: result.events.filter { $0.bpm != nil }.sorted(by: order.precedes),
+                                     missing: result.events.filter { $0.bpm == nil }.sorted(by: order.precedes),
+                                     readableFrom: result.readableFrom)
     }
 }

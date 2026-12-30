@@ -14,59 +14,21 @@ struct EventListView: View {
     @State private var appearance = Date.now
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                heading
-                PeriodPicker(model: model)
-                    .padding(.vertical, 6)
-                if model.window.period == .week && !model.measured.isEmpty {
-                    WeekChart(window: model.window, events: model.measured, selected: model.selectedEvent,
-                              pick: compare)
-                        .padding(.horizontal, -5)
-                        .padding(.bottom, 8)
+        VStack(spacing: 0) {
+            if model.window.period == .week {
+                controls
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: 620)
+                WeekPager(window: model.window) { week in
+                    model.show(.week, containing: week.interval.start)
+                } content: { week in
+                    timeline(for: week)
                 }
-                if model.measured.isEmpty {
-                    emptyState
-                        .padding(.top, 32)
-                } else {
-                    if let start = model.readableFrom, start > model.window.interval.start {
-                        Label(historyNote(from: start), systemImage: "heart.text.clipboard")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 8)
-                    }
-                    Section {
-                        ForEach(model.measured, id: \.rowID) { event in
-                            Button { compare(event) } label: {
-                                EventRow(event: event, reference: model.selectedEvent)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(model.selection == event.id ? "Stop comparing" : "Compare heart rates")
-                        }
-                    } header: {
-                        sorting.transaction { $0.animation = nil }
-                    }
-                }
-                if !model.hideMissing && !model.missing.isEmpty {
-                    Text(model.measured.isEmpty ? "Events" : "No Heart Rate Readings")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 20)
-                        .padding(.bottom, 10)
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(model.missing, id: \.rowID) { event in
-                        EventRow(event: event, reference: nil)
-                    }
-                }
+            } else {
+                timeline(for: model.window)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
-            .frame(maxWidth: 620)
-            .frame(maxWidth: .infinity)
         }
         .background { HeartBackground(height: model.window.period == .week ? 330 : 160) }
-        .refreshable { await model.reload().value }
         .onChange(of: phase, initial: true) { _, current in
             if current == .active { model.activate(onCalendarAccessLost: onCalendarAccessLost) }
             if current == .background { model.suspend() }
@@ -77,6 +39,71 @@ struct EventListView: View {
         .onDisappear { model.suspend() }
         .sheet(isPresented: $showingCalendars) { CalendarSheet(model: model) }
         .sensoryFeedback(.selection, trigger: model.selection)
+    }
+
+    private var controls: some View {
+        VStack(spacing: 0) {
+            heading
+            PeriodPicker(model: model)
+                .padding(.vertical, 6)
+        }
+    }
+
+    private func timeline(for window: EventWindow) -> some View {
+        let page = model.page(for: window)
+        let selected = page.event(id: model.selection)
+        return ScrollView {
+            LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                if window.period != .week { controls }
+                if window.period == .week && !page.measured.isEmpty {
+                    WeekChart(window: window, events: page.measured, selected: selected,
+                              pick: compare)
+                        .padding(.horizontal, -5)
+                        .padding(.bottom, 8)
+                }
+                if page.measured.isEmpty {
+                    emptyState(page)
+                        .padding(.top, 32)
+                } else {
+                    if let start = page.readableFrom, start > window.interval.start {
+                        Label(historyNote(from: start), systemImage: "heart.text.clipboard")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 8)
+                    }
+                    Section {
+                        ForEach(page.measured, id: \.rowID) { event in
+                            Button { compare(event) } label: {
+                                EventRow(event: event, reference: selected)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint(model.selection == event.id ? "Stop comparing" : "Compare heart rates")
+                        }
+                    } header: {
+                        sorting(reference: selected).transaction { $0.animation = nil }
+                    }
+                }
+                if !model.hideMissing && !page.missing.isEmpty { missingEvents(page) }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
+        }
+        .refreshable { await model.reload().value }
+    }
+
+    @ViewBuilder private func missingEvents(_ page: TimelinePage) -> some View {
+        Text(page.measured.isEmpty ? "Events" : "No Heart Rate Readings")
+            .font(.headline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 20)
+            .padding(.bottom, 10)
+            .accessibilityAddTraits(.isHeader)
+        ForEach(page.missing, id: \.rowID) { event in
+            EventRow(event: event, reference: nil)
+        }
     }
 
     private var heading: some View {
@@ -101,7 +128,7 @@ struct EventListView: View {
         .padding(.bottom, 6)
     }
 
-    private var sorting: some View {
+    private func sorting(reference: CalendarEvent?) -> some View {
         @Bindable var model = model
         return HStack {
             Menu {
@@ -120,7 +147,7 @@ struct EventListView: View {
             }
             .accessibilityLabel("Sort events, \(model.order.title)")
             Spacer()
-            if let reference = model.selectedEvent, let bpm = reference.bpm {
+            if let reference, let bpm = reference.bpm {
                 Button { compare(reference) } label: {
                     HStack(spacing: 5) {
                         ViewThatFits(in: .horizontal) {
@@ -151,10 +178,10 @@ struct EventListView: View {
         return "Health is sharing heart rate readings from \(start) onward."
     }
 
-    @ViewBuilder private var emptyState: some View {
-        if model.isLoading {
+    @ViewBuilder private func emptyState(_ page: TimelinePage) -> some View {
+        if page.state == .loading {
             DelayedProgress(title: "Matching events…").padding(.top, 48)
-        } else if model.failed {
+        } else if page.state == .failed {
             CalendarNotice(title: "Couldn’t Load Events", symbol: "arrow.clockwise",
                            detail: "Unlock your iPhone and try again. You can also check Calendar and Health access.",
                            action: "Try Again") { model.reload() }
@@ -166,13 +193,13 @@ struct EventListView: View {
             CalendarNotice(title: "No Calendars Selected", symbol: "calendar",
                            detail: "Choose which calendars to match with your heart rate.",
                            action: "Choose Calendars") { showingCalendars = true }
-        } else if model.missing.isEmpty {
+        } else if page.missing.isEmpty {
             CalendarNotice(title: "No Events", symbol: "calendar",
                            detail: "Only events that have started appear here. " +
                             "Try an earlier date or choose more calendars.",
-                           action: "Previous \(model.window.period.title)", perform: previous)
-        } else if let start = model.readableFrom {
-            noReadings(since: start)
+                           action: "Previous \(page.window.period.title)", perform: previous)
+        } else if let start = page.readableFrom {
+            noReadings(since: start, page: page)
         } else {
             // HealthKit returns the same empty result for absent readings and denied read access.
             CalendarNotice(title: "No Matching Readings", symbol: "heart",
@@ -184,18 +211,18 @@ struct EventListView: View {
         }
     }
 
-    private func noReadings(since start: Date) -> CalendarNotice {
+    private func noReadings(since start: Date, page: TimelinePage) -> CalendarNotice {
         let noSamples = "Health didn’t share any heart rate readings for these events. Try another date."
-        if model.window.interval.start > start {
+        if page.window.interval.start > start {
             return CalendarNotice(title: "No Matching Readings", symbol: "heart", detail: noSamples,
-                                  action: "Previous \(model.window.period.title)", perform: previous)
+                                  action: "Previous \(page.window.period.title)", perform: previous)
         }
 
         // An earlier period would be entirely outside the shared history.
-        let outsideHistory = model.missing.allSatisfy { $0.end <= start }
+        let outsideHistory = page.missing.allSatisfy { $0.end <= start }
         let title = outsideHistory ? "Limited Heart Rate History" : "No Matching Readings"
         let detail = outsideHistory ? historyNote(from: start) : noSamples
-        if model.isCurrent && model.window.period == .week {
+        if page.window.period == .week && page.window.interval.contains(.now) {
             return CalendarNotice(title: title, symbol: "heart", detail: detail,
                                   action: "Choose Calendars") { showingCalendars = true }
         }
@@ -211,7 +238,7 @@ struct EventListView: View {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
             model.toggle(event)
         }
-        guard model.selection == nil, model.measured.count > 1,
+        guard model.selection == nil, model.page(for: model.window).measured.count > 1,
               Date.now.timeIntervalSince(appearance) > 120 else { return }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         guard let version, UserDefaults.standard.string(forKey: "reviewVersion") != version else { return }

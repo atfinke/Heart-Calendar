@@ -53,7 +53,7 @@ enum Period: Int, CaseIterable {
     }
 }
 
-struct EventWindow: Equatable, Sendable {
+struct EventWindow: Hashable, Sendable {
     let period: Period
     let interval: DateInterval
     let calendar: Calendar
@@ -67,6 +67,15 @@ struct EventWindow: Equatable, Sendable {
 
     func adjacent(_ offset: Int) -> Date? {
         calendar.date(byAdding: period.component, value: offset, to: interval.start)
+    }
+
+    // Week paging has a hard stop at the present. Use calendar boundaries across DST.
+    func pages(through now: Date) -> [EventWindow] {
+        guard period == .week else { return [self] }
+        return (-1...1).compactMap { offset in
+            guard let date = adjacent(offset), date <= now else { return nil }
+            return EventWindow(.week, containing: date, calendar: calendar)
+        }
     }
 
     var days: [Date] {
@@ -137,4 +146,25 @@ struct Timeline: Sendable {
     let calendars: [EventCalendar]
     let events: [CalendarEvent]
     let readableFrom: Date?
+}
+
+// A chart and its rows always come from the same calendar interval and query.
+struct TimelinePage {
+    enum State { case loading, ready, failed }
+
+    let window: EventWindow
+    var state: State = .loading
+    var measured: [CalendarEvent] = []
+    var missing: [CalendarEvent] = []
+    var readableFrom: Date?
+
+    func event(id: String?) -> CalendarEvent? {
+        guard let id else { return nil }
+        return measured.first { $0.id == id }
+    }
+
+    mutating func sort(by order: EventOrder) {
+        measured.sort(by: order.precedes)
+        missing.sort(by: order.precedes)
+    }
 }

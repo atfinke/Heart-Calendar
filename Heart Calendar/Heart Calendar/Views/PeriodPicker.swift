@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PeriodPicker: View {
     let model: TimelineModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 8) {
@@ -22,10 +23,12 @@ struct PeriodPicker: View {
                         .font(.title3.weight(.semibold))
                         .multilineTextAlignment(.leading)
                         .minimumScaleFactor(0.85)
+                        .contentTransition(.opacity)
                     Image(systemName: "chevron.down").font(.caption.bold()).foregroundStyle(.secondary)
                 }
                 .foregroundStyle(Color.primary)
                 .frame(minHeight: 44)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: model.window)
             }
             .accessibilityLabel("\(model.window.period.title), \(model.window.title)")
             .accessibilityHint("Change date range")
