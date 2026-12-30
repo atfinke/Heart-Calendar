@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SetupStep {
-    case checking, welcome, health, settings, restricted, unavailable, ready
+    case checking, welcome, health, settings, restricted, unavailable, matching, ready
 }
 
 struct OnboardingView: View {
@@ -11,6 +11,7 @@ struct OnboardingView: View {
     let connect: () -> Void
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -71,10 +72,12 @@ struct OnboardingView: View {
     }
 
     private var permissions: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            permission("Calendars", symbol: step == .health ? "checkmark.circle.fill" : "calendar",
-                       detail: step == .health ? "Calendar access is on." :
-                        "Full access lets Heart Calendar read event names and times. It never edits events.")
+        let connected = step == .health || step == .matching
+        return VStack(alignment: .leading, spacing: 24) {
+            // Keep the same text metrics while the two system permission sheets hand off.
+            permission("Calendars", symbol: connected ? "checkmark.circle.fill" : "calendar",
+                       detail: "Full access lets Heart Calendar read event names and times. It never edits events.")
+                .accessibilityValue(connected ? "Full access granted" : "")
             permission("Heart Rate", symbol: "heart.fill",
                        detail: "Heart Calendar reads only your heart rate from Apple Health.")
         }
@@ -116,12 +119,13 @@ struct OnboardingView: View {
                                 .tint(.white)
                         }
                     }
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: busy)
             }
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
             .allowsHitTesting(!busy)
-            .accessibilityLabel(busy ? "Connecting" : "Continue")
+            .accessibilityLabel(step == .matching ? "Matching events" : busy ? "Connecting" : "Continue")
             .accessibilityRespondsToUserInteraction(!busy)
         }
     }

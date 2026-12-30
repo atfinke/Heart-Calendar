@@ -3,8 +3,10 @@ import SwiftUI
 
 struct EventListView: View {
     let onCalendarAccessLost: @MainActor () -> Void
+    let onResult: @MainActor () -> Void
 
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
     @Environment(\.requestReview) private var requestReview
     @State private var model = TimelineModel()
@@ -68,6 +70,9 @@ struct EventListView: View {
         .onChange(of: phase, initial: true) { _, current in
             if current == .active { model.activate(onCalendarAccessLost: onCalendarAccessLost) }
             if current == .background { model.suspend() }
+        }
+        .onChange(of: model.isLoading) { _, loading in
+            if !loading { onResult() }
         }
         .onDisappear { model.suspend() }
         .sheet(isPresented: $showingCalendars) { CalendarSheet(model: model) }
@@ -148,7 +153,7 @@ struct EventListView: View {
 
     @ViewBuilder private var emptyState: some View {
         if model.isLoading {
-            ProgressView("Matching events…").padding(.top, 48)
+            DelayedProgress(title: "Matching events…").padding(.top, 48)
         } else if model.failed {
             CalendarNotice(title: "Couldn’t Load Events", symbol: "arrow.clockwise",
                            detail: "Unlock your iPhone and try again. You can also check Calendar and Health access.",
@@ -203,7 +208,7 @@ struct EventListView: View {
     }
 
     private func compare(_ event: CalendarEvent) {
-        withAnimation(.snappy(duration: 0.22)) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
             model.toggle(event)
         }
         guard model.selection == nil, model.measured.count > 1,

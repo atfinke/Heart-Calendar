@@ -16,6 +16,22 @@ struct HeartBackground: View {
     }
 }
 
+struct DelayedProgress: View {
+    let title: LocalizedStringKey
+    @State private var visible = false
+
+    var body: some View {
+        ProgressView(title)
+            .opacity(visible ? 1 : 0)
+            .accessibilityHidden(!visible)
+            .task {
+                // Delay only the indicator. Fast local queries can finish in a few frames.
+                do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+                visible = true
+            }
+    }
+}
+
 struct CalendarNotice: View {
     let title: String
     let symbol: String

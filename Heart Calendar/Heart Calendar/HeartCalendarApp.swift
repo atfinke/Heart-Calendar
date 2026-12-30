@@ -14,28 +14,45 @@ struct HeartCalendarApp: App {
 
 private struct RootView: View {
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("completedSetup") private var completedSetup = false
     @State private var access: SetupStep = .checking
     @State private var isRequesting = false
     @State private var requestFailed = false
 
     var body: some View {
-        Group {
-            switch access {
-            case .checking:
-                ProgressView("Checking access…")
-            case .ready:
-                EventListView {
+        ZStack {
+            // Mount the timeline once, behind the existing setup screen, while it loads.
+            if access == .matching || access == .ready {
+                EventListView(onCalendarAccessLost: {
                     access = calendarStep ?? .ready
-                }
-            default:
-                OnboardingView(step: access, busy: isRequesting, failed: requestFailed) {
+                }, onResult: revealTimeline)
+                .allowsHitTesting(access == .ready)
+                .accessibilityHidden(access != .ready)
+            }
+            if access == .checking {
+                DelayedProgress(title: "Checking access…")
+            } else if access != .ready {
+                OnboardingView(step: access, busy: isRequesting || access == .matching, failed: requestFailed) {
                     Task { await connect() }
                 }
+                .transition(.opacity)
+                .zIndex(1)
             }
         }
         .task(id: phase) {
             if phase == .active { await checkAccess() }
+        }
+    }
+
+    private func revealTimeline() {
+        guard access == .matching else { return }
+        if let problem = calendarStep {
+            access = problem
+            return
+        }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.24)) {
+            access = .ready
         }
     }
 
@@ -59,7 +76,7 @@ private struct RootView: View {
             access = step
         } else if !completedSetup {
             access = .health
-        } else {
+        } else if access != .matching {
             do {
                 let needsRequest = try await HeartRateReader().needsRequest
                 guard !Task.isCancelled, !isRequesting else { return }
@@ -73,7 +90,7 @@ private struct RootView: View {
     }
 
     private func connect() async {
-        guard !isRequesting else { return }
+        guard !isRequesting, access == .welcome || access == .health else { return }
         isRequesting = true
         requestFailed = false
         defer { isRequesting = false }
@@ -89,7 +106,7 @@ private struct RootView: View {
             try await HeartRateReader().requestAccess()
             // A completed request never tells us whether Health granted read access.
             completedSetup = true
-            access = calendarStep ?? .ready
+            access = calendarStep ?? .matching
         } catch {
             access = calendarStep ?? .health
             requestFailed = access == .welcome || access == .health
