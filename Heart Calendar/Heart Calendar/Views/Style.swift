@@ -11,7 +11,12 @@ struct HeartBackground: View {
                 LinearGradient(colors: [.heart.opacity(scheme == .dark ? 0.17 : 0.075), .clear],
                                startPoint: .top, endPoint: .bottom)
                     .frame(height: height)
+                    // Keep the pinned sort header aligned with the tint behind the list.
+                    .visualEffect { gradient, geometry in
+                        gradient.offset(y: -geometry.frame(in: .global).minY)
+                    }
             }
+            .clipped()
             .ignoresSafeArea()
     }
 }

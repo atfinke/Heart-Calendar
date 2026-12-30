@@ -28,7 +28,7 @@ struct EventListView: View {
                 timeline(for: model.displayedWindow)
             }
         }
-        .background { HeartBackground(height: model.window.period == .week ? 330 : 160) }
+        .background { timelineBackground }
         .onChange(of: phase, initial: true) { _, current in
             if current == .active { model.activate(onCalendarAccessLost: onCalendarAccessLost) }
             if current == .background { model.suspend() }
@@ -39,6 +39,10 @@ struct EventListView: View {
         .onDisappear { model.suspend() }
         .sheet(isPresented: $showingCalendars) { CalendarSheet(model: model) }
         .sensoryFeedback(.selection, trigger: model.selection)
+    }
+
+    private var timelineBackground: HeartBackground {
+        HeartBackground(height: model.window.period == .week ? 330 : 160)
     }
 
     private var controls: some View {
@@ -120,7 +124,8 @@ struct EventListView: View {
 
     @ViewBuilder private func missingEvents(_ page: TimelinePage) -> some View {
         Text(page.measured.isEmpty ? "Events" : "No Heart Rate Readings")
-            .font(.headline)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 20)
             .padding(.bottom, 10)
@@ -158,7 +163,7 @@ struct EventListView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Average beats per minute")
         }
-        .background(.background)
+        .background { timelineBackground }
     }
 
     private func historyNote(from date: Date) -> String {

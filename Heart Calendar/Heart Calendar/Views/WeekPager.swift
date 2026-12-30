@@ -31,6 +31,9 @@ struct WeekPager<Content: View>: View {
             }
             .scrollTargetLayout()
         }
+        // A side status bar is outside the page width, but inside the scroll view.
+        .mask { Rectangle().ignoresSafeArea(.container, edges: .vertical) }
+        .contentShape(.rect)
         .scrollIndicators(.hidden, axes: .horizontal)
         .scrollTargetBehavior(.paging)
         .defaultScrollAnchor(window.interval.contains(.now) ? .trailing : .center, for: .initialOffset)

@@ -15,8 +15,8 @@ struct EventRow: View {
             layout {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(event.title)
-                        .font(.headline)
-                        .foregroundStyle(selected ? Color.heart : .primary)
+                        .font(event.bpm == nil ? .body : .headline)
+                        .foregroundStyle(titleColor)
                         .multilineTextAlignment(.leading)
                         .lineLimit(size.isAccessibilitySize ? nil : 2)
                     HStack(spacing: 6) {
@@ -38,6 +38,11 @@ struct EventRow: View {
         .accessibilityLabel("\(event.title), \(event.calendar.title) calendar, \(event.subtitle)")
         .accessibilityValue(spokenAverage)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var titleColor: Color {
+        guard event.bpm != nil else { return .secondary }
+        return selected ? .heart : .primary
     }
 
     @ViewBuilder private var average: some View {
