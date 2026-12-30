@@ -3,25 +3,21 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 48;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		14A886DB2069EB580024376D /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A886DA2069EB580024376D /* AppDelegate.swift */; };
-		14A886DD2069EB580024376D /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A886DC2069EB580024376D /* ViewController.swift */; };
-		14A886E02069EB580024376D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 14A886DE2069EB580024376D /* Main.storyboard */; };
+		14A886DB2069EB580024376D /* SampleDataApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A886DA2069EB580024376D /* SampleDataApp.swift */; };
+		14A886DD2069EB580024376D /* SampleWeek.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A886DC2069EB580024376D /* SampleWeek.swift */; };
 		14A886E22069EB580024376D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 14A886E12069EB580024376D /* Assets.xcassets */; };
-		14A886E52069EB580024376D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 14A886E32069EB580024376D /* LaunchScreen.storyboard */; };
 		14A886EF2069F32D0024376D /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 14A886EE2069F32D0024376D /* HealthKit.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		14A886D72069EB580024376D /* Heart Data Mock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Heart Data Mock.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		14A886DA2069EB580024376D /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		14A886DC2069EB580024376D /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
-		14A886DF2069EB580024376D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
+		14A886DA2069EB580024376D /* SampleDataApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleDataApp.swift; sourceTree = "<group>"; };
+		14A886DC2069EB580024376D /* SampleWeek.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleWeek.swift; sourceTree = "<group>"; };
 		14A886E12069EB580024376D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		14A886E42069EB580024376D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		14A886E62069EB580024376D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		14A886EC2069F32D0024376D /* Heart Data Mock.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Heart Data Mock.entitlements"; sourceTree = "<group>"; };
 		14A886EE2069F32D0024376D /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
@@ -60,11 +56,9 @@
 			isa = PBXGroup;
 			children = (
 				14A886EC2069F32D0024376D /* Heart Data Mock.entitlements */,
-				14A886DA2069EB580024376D /* AppDelegate.swift */,
-				14A886DC2069EB580024376D /* ViewController.swift */,
-				14A886DE2069EB580024376D /* Main.storyboard */,
+				14A886DA2069EB580024376D /* SampleDataApp.swift */,
+				14A886DC2069EB580024376D /* SampleWeek.swift */,
 				14A886E12069EB580024376D /* Assets.xcassets */,
-				14A886E32069EB580024376D /* LaunchScreen.storyboard */,
 				14A886E62069EB580024376D /* Info.plist */,
 			);
 			path = "Heart Data Mock";
@@ -104,8 +98,8 @@
 		14A886CF2069EB580024376D /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
-				LastSwiftUpdateCheck = 0920;
-				LastUpgradeCheck = 1130;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
 				ORGANIZATIONNAME = "Andrew Finke";
 				TargetAttributes = {
 					14A886D62069EB580024376D = {
@@ -120,7 +114,6 @@
 				};
 			};
 			buildConfigurationList = 14A886D22069EB580024376D /* Build configuration list for PBXProject "Heart Data Mock" */;
-			compatibilityVersion = "Xcode 8.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -128,6 +121,7 @@
 				Base,
 			);
 			mainGroup = 14A886CE2069EB580024376D;
+			preferredProjectObjectVersion = 77;
 			productRefGroup = 14A886D82069EB580024376D /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -142,9 +136,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				14A886E52069EB580024376D /* LaunchScreen.storyboard in Resources */,
 				14A886E22069EB580024376D /* Assets.xcassets in Resources */,
-				14A886E02069EB580024376D /* Main.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -155,31 +147,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				14A886DD2069EB580024376D /* ViewController.swift in Sources */,
-				14A886DB2069EB580024376D /* AppDelegate.swift in Sources */,
+				14A886DD2069EB580024376D /* SampleWeek.swift in Sources */,
+				14A886DB2069EB580024376D /* SampleDataApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
-
-/* Begin PBXVariantGroup section */
-		14A886DE2069EB580024376D /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				14A886DF2069EB580024376D /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-		14A886E32069EB580024376D /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				14A886E42069EB580024376D /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		14A886E72069EB580024376D /* Debug */ = {
@@ -232,10 +205,10 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 11.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				SDKROOT = iphoneos;
+				SDKROOT = iphonesimulator;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -285,10 +258,11 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 11.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
-				SDKROOT = iphoneos;
-				SWIFT_OPTIMIZATION_LEVEL = "-Owholemodule";
+				SDKROOT = iphonesimulator;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -304,7 +278,9 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.andrewfinke.Heart-Data-Mock";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 4.0;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = iphonesimulator;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -320,7 +296,9 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.andrewfinke.Heart-Data-Mock";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 4.0;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = iphonesimulator;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;

@@ -1,2 +1,25 @@
 # Heart Calendar
-<img src="Resources/screenshot.jpeg" align="left" height="800" width="369">
+
+Heart Calendar shows your average heart rate during each calendar event. Each bar represents one event. Tap a day to cycle through its events, or tap a row to compare the rest of the list against it. Tap the same row again to clear the comparison.
+
+## Run the app
+
+Open `Heart Calendar.xcworkspace` in Xcode 27 with the iOS 27 SDK. Choose the **Heart Calendar** scheme and run on an iPhone with iOS 17 or later. The app reads calendar events and heart rate samples on the device. It never edits either store. iOS requires full calendar access to read events.
+
+Each event appears in the period when it starts. Averages use only readings taken during that event. Overlapping events can share readings. The calendar button lets you choose calendars and hide events without readings.
+
+## Try a sample week
+
+1. In a disposable iPhone simulator, run the **Heart Data Mock** scheme and tap **Add Sample Week**. Allow calendar access and heart rate writes for this helper.
+2. Run **Heart Calendar** on the same simulator. Allow calendar access and heart rate reads. The past 30 days option on iOS 27 covers the example.
+3. Use the calendar button to select the three calendars marked **Sample**. Choose **Week** in the date menu and move back one week.
+4. Tap **Tennis** at 135 BPM. **Track** should show 156 BPM and a difference of +21.
+
+The simulator-only helper adds seven events and 21 synthetic readings for the previous calendar week. It never erases other calendars. Use a fresh simulator to keep the results separate from other samples.
+
+<details>
+<summary>Original interface</summary>
+
+<img src="Resources/screenshot.jpeg" alt="Original Heart Calendar event list" width="369">
+
+</details>
