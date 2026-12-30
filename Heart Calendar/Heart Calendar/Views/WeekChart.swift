@@ -88,7 +88,7 @@ private struct WeekDay: View {
     private var bars: some View {
         let gap: CGFloat = readings.count > 10 ? 0 : readings.count > 4 ? 1 : 3
         return VStack(spacing: 4) {
-            if let bpm = marker?.bpm {
+            if !comparing, let bpm = marker?.bpm {
                 HStack(spacing: 2) {
                     Image(systemName: "heart.fill").imageScale(.small)
                     Text(bpm, format: .number)
@@ -103,6 +103,17 @@ private struct WeekDay: View {
                     HeartBar(height: CGFloat(event.bpm ?? 0) * factor,
                              muted: comparing && event.id != marked?.id)
                         .frame(maxWidth: 13)
+                        .overlay(alignment: .bottom) {
+                            if comparing, event.id == marked?.id, let bpm = event.bpm {
+                                // Use the selected bar's center but clear every bar in this day.
+                                let tallest = CGFloat(readings.compactMap(\.bpm).max() ?? bpm) * factor
+                                Text(bpm, format: .number)
+                                    .font(.footnote.bold())
+                                    .foregroundStyle(Color.heart)
+                                    .fixedSize()
+                                    .offset(y: -tallest - 4)
+                            }
+                        }
                 }
             }
             .padding(.horizontal, 3)

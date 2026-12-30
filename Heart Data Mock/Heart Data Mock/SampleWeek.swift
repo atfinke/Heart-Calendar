@@ -30,17 +30,39 @@ enum SampleWeek {
     private static let activities = [
         Activity(source: .fitness, title: "Morning Yoga", day: 0, hour: 9, duration: 60, bpm: 91),
         Activity(source: .personal, title: "Brunch with Sam", day: 0, hour: 11, duration: 90, bpm: 74),
+
+        Activity(source: .personal, title: "School Drop-Off", day: 1, hour: 8, duration: 30, bpm: 86),
         Activity(source: .work, title: "Team Presentation", day: 1, hour: 10, duration: 30, bpm: 108),
+        Activity(source: .work, title: "Lunch with the Team", day: 1, hour: 12, duration: 60, bpm: 79),
         Activity(source: .personal, title: "Movie Night", day: 1, hour: 19, duration: 120, bpm: 65),
+
+        Activity(source: .fitness, title: "Morning Walk", day: 2, hour: 7, duration: 30, bpm: 97),
+        Activity(source: .work, title: "Daily Standup", day: 2, hour: 9, duration: 15, bpm: 78),
+        Activity(source: .work, title: "Focus Time", day: 2, hour: 10, duration: 90, bpm: 64),
+        Activity(source: .work, title: "Walking Meeting", day: 2, hour: 12, duration: 30, bpm: 95),
         Activity(source: .work, title: "Design Review", day: 2, hour: 14, duration: 45, bpm: 81),
+        Activity(source: .personal, title: "Piano Lesson", day: 2, hour: 18, duration: 45, bpm: 72),
+
+        Activity(source: .work, title: "Year in Review", day: 3, hour: 10, duration: 60, bpm: 83),
         Activity(source: .fitness, title: "Tennis", day: 3, hour: 17, minute: 30, duration: 60, bpm: 135),
+        Activity(source: .personal, title: "Dinner with Alex", day: 3, hour: 19, duration: 90, bpm: 76),
+
         Activity(source: .personal, title: "Walk the Dog", day: 4, hour: 7, minute: 30, duration: 30, bpm: 98),
+        Activity(source: .personal, title: "Call Mom", day: 4, hour: 10, duration: 30, bpm: 68),
+        Activity(source: .personal, title: "Grocery Run", day: 4, hour: 14, duration: 45, bpm: 89),
         Activity(source: .personal, title: "Family Dinner", day: 4, hour: 18, duration: 90, bpm: 75),
+
         Activity(source: .personal, title: "Coffee with Maya", day: 5, hour: 10, duration: 45, bpm: 77),
+        Activity(source: .personal, title: "Board Games", day: 5, hour: 15, duration: 90, bpm: 69),
         Activity(source: .personal, title: "Concert", day: 5, hour: 20, duration: 120, bpm: 116),
+
         Activity(source: .fitness, title: "5K Run", day: 6, hour: 8, duration: 30, bpm: 156),
         Activity(source: .personal, title: "Book Club", day: 6, hour: 15, duration: 60, bpm: 69)
     ]
+
+    private static let offsets = [-4, 0, 4]
+    static var eventCount: Int { activities.count }
+    static var readingCount: Int { activities.count * offsets.count }
 
     enum Problem: LocalizedError {
         case calendar, health, localStore
@@ -94,7 +116,7 @@ enum SampleWeek {
             }
 
             // Stable sync IDs make retries safe if one store succeeds before the other.
-            for offset in [-4, 0, 4] {
+            for offset in offsets {
                 let time = date.addingTimeInterval(Double(10 + offset) * 60)
                 let rate = HKQuantity(unit: unit, doubleValue: Double(activity.bpm + offset))
                 samples.append(HKQuantitySample(type: type, quantity: rate, start: time, end: time,

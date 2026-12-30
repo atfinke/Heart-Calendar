@@ -30,7 +30,7 @@ private struct SampleWeekView: View {
                 } header: {
                     Text("Last week")
                 } footer: {
-                    Text("Adds 12 events in three local sample calendars and 36 synthetic heart rate readings. " +
+                    Text("Adds \(SampleWeek.eventCount) events in three local sample calendars and \(SampleWeek.readingCount) synthetic heart rate readings. " +
                          "Use a disposable simulator. This never deletes existing data.")
                 }
 

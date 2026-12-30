@@ -15,7 +15,7 @@ Each event appears in the period when it starts. Averages use only readings take
 3. Use the calendar button to select the three calendars marked **Sample**. Choose **Week** in the date menu and move back one week.
 4. Tap **Tennis** at 135 BPM. **5K Run** should show 156 BPM and a difference of +21.
 
-The simulator-only helper adds 12 events across all seven days of the previous week and 36 synthetic heart rate readings. It never erases other calendars. Use a fresh simulator to keep the results separate from other samples.
+The simulator-only helper adds 24 events across all seven days of the previous week and 72 synthetic heart rate readings. The fourth day has Tennis between two other events. The busiest day has six events. The helper never erases other calendars. Use a fresh simulator to keep the results separate from other samples.
 
 <details>
 <summary>Original interface</summary>
