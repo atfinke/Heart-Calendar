@@ -1,0 +1,124 @@
+import Foundation
+import Observation
+
+@Observable
+@MainActor
+final class TimelineModel {
+    private let defaults: UserDefaults
+    private let calendarReader = CalendarReader()
+    private let heartReader = HeartRateReader()
+    private var anchor: Date?
+    @ObservationIgnored private var loadingTask: Task<Void, Never>?
+
+    private(set) var window: EventWindow
+    private(set) var calendars: [EventCalendar] = []
+    private(set) var selectedCalendars: Set<String>?
+    private(set) var measured: [CalendarEvent] = []
+    private(set) var missing: [CalendarEvent] = []
+    private(set) var readableFrom: Date?
+    private(set) var isLoading = true
+    private(set) var failed = false
+
+    var selection: String?
+    var selectedEvent: CalendarEvent? {
+        guard let selection else { return nil }
+        return measured.first { $0.id == selection }
+    }
+
+    var order: EventOrder {
+        didSet {
+            defaults.set(order.rawValue, forKey: "SortStyle")
+            measured.sort(by: order.precedes)
+            missing.sort(by: order.precedes)
+        }
+    }
+
+    var hideMissing: Bool {
+        didSet { defaults.set(hideMissing, forKey: "shouldHideNoDataEvents") }
+    }
+
+    var hasSelection: Bool {
+        calendars.contains { selectedCalendars?.contains($0.id) ?? true }
+    }
+
+    var isCurrent: Bool { anchor == nil }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        order = EventOrder(rawValue: defaults.integer(forKey: "SortStyle")) ?? .highest
+        hideMissing = defaults.bool(forKey: "shouldHideNoDataEvents")
+        selectedCalendars = defaults.stringArray(forKey: "calendarIdentifiers").map { Set($0) }
+        let saved = defaults.object(forKey: "Timespan") as? Int
+        window = EventWindow(saved.flatMap(Period.init(rawValue:)) ?? .week, containing: .now)
+    }
+
+    func show(_ period: Period, containing date: Date?) {
+        let now = Date.now
+        let requested = EventWindow(period, containing: date ?? now)
+        guard requested.interval.start <= now, requested != window else { return }
+        anchor = requested.interval.end <= now ? date : nil
+        window = requested
+        defaults.set(period.rawValue, forKey: "Timespan")
+        reload(clear: true)
+    }
+
+    func changePeriod(_ period: Period) {
+        show(period, containing: anchor)
+    }
+
+    func apply(calendars ids: Set<String>?, hideMissing: Bool) {
+        self.hideMissing = hideMissing
+        guard selectedCalendars != ids else { return }
+        selectedCalendars = ids
+        defaults.set(ids?.sorted(), forKey: "calendarIdentifiers")
+        reload(clear: true)
+    }
+
+    func toggle(_ event: CalendarEvent) {
+        selection = selection == event.id ? nil : event.id
+    }
+
+    func cancel() {
+        loadingTask?.cancel()
+    }
+
+    @discardableResult
+    func reload(clear: Bool = false) -> Task<Void, Never> {
+        loadingTask?.cancel()
+        let now = Date.now
+        let requested = EventWindow(window.period, containing: anchor ?? now)
+        if clear || requested != window {
+            window = requested
+            resetEvents()
+        }
+        isLoading = true
+        failed = false
+        let task = Task {
+            do {
+                let source = try await calendarReader.load(window: requested, selection: selectedCalendars, now: now)
+                try Task.checkCancellation()
+                calendars = source.calendars
+                let result = try await heartReader.measure(source, through: now)
+                try Task.checkCancellation()
+                measured = result.events.filter { $0.bpm != nil }.sorted(by: order.precedes)
+                missing = result.events.filter { $0.bpm == nil }.sorted(by: order.precedes)
+                readableFrom = result.readableFrom
+                if selectedEvent == nil { selection = nil }
+            } catch {
+                guard !Task.isCancelled else { return }
+                resetEvents()
+                failed = true
+            }
+            isLoading = false
+        }
+        loadingTask = task
+        return task
+    }
+
+    private func resetEvents() {
+        selection = nil
+        measured = []
+        missing = []
+        readableFrom = nil
+    }
+}

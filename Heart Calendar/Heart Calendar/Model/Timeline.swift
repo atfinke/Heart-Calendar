@@ -1,0 +1,140 @@
+import SwiftUI
+
+// Raw values are shared with the original SortStyle and Timespan preferences.
+enum EventOrder: Int, CaseIterable {
+    case highest, lowest, newest, oldest
+
+    var title: String {
+        switch self {
+        case .highest: "Highest First"
+        case .lowest: "Lowest First"
+        case .newest: "Newest First"
+        case .oldest: "Oldest First"
+        }
+    }
+
+    func precedes(_ lhs: CalendarEvent, _ rhs: CalendarEvent) -> Bool {
+        if lhs.bpm != rhs.bpm, let left = lhs.bpm, let right = rhs.bpm {
+            switch self {
+            case .highest: return left > right
+            case .lowest: return left < right
+            case .newest, .oldest: break
+            }
+        }
+        if lhs.start != rhs.start {
+            return self == .newest ? lhs.start > rhs.start : lhs.start < rhs.start
+        }
+        if lhs.title != rhs.title {
+            return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+        }
+        return lhs.id < rhs.id
+    }
+}
+
+enum Period: Int, CaseIterable {
+    case day, week, month, year
+
+    var title: String {
+        switch self {
+        case .day: "Day"
+        case .week: "Week"
+        case .month: "Month"
+        case .year: "Year"
+        }
+    }
+
+    var component: Calendar.Component {
+        switch self {
+        case .day: .day
+        case .week: .weekOfYear
+        case .month: .month
+        case .year: .year
+        }
+    }
+}
+
+struct EventWindow: Equatable, Sendable {
+    let period: Period
+    let interval: DateInterval
+    let calendar: Calendar
+
+    init(_ period: Period, containing date: Date, calendar: Calendar = .current) {
+        self.calendar = calendar
+        self.period = period
+        interval = calendar.dateInterval(of: period.component, for: date)
+            ?? DateInterval(start: calendar.startOfDay(for: date), end: date)
+    }
+
+    func adjacent(_ offset: Int) -> Date? {
+        calendar.date(byAdding: period.component, value: offset, to: interval.start)
+    }
+
+    var days: [Date] {
+        (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: interval.start) }
+    }
+
+    var title: String {
+        let start = interval.start
+        let last = interval.end.addingTimeInterval(-1)
+        let currentYear = calendar.isDate(start, equalTo: .now, toGranularity: .year)
+        switch period {
+        case .day:
+            return start.formatted(currentYear ? .dateTime.month().day() : .dateTime.month().day().year())
+        case .week:
+            let span = start..<last
+            let endsThisYear = calendar.isDate(last, equalTo: .now, toGranularity: .year)
+            if currentYear != endsThisYear {
+                let firstDate = start.formatted(.dateTime.month().day())
+                let lastDate = last.formatted(.dateTime.month().day())
+                return "\(firstDate) – \(lastDate)"
+            }
+            if currentYear {
+                return span.formatted(.interval.month().day())
+            }
+            return span.formatted(.interval.year().month().day())
+        case .month:
+            return start.formatted(.dateTime.month(.wide).year())
+        case .year:
+            return start.formatted(.dateTime.year())
+        }
+    }
+}
+
+struct EventCalendar: Identifiable, Sendable {
+    let id: String
+    let title: String
+    let account: String
+    let color: Color
+}
+
+struct CalendarEvent: Identifiable, Sendable {
+    let id: String
+    let title: String
+    let start: Date
+    let end: Date
+    let isAllDay: Bool
+    let calendar: EventCalendar
+    var bpm: Int?
+
+    var subtitle: String {
+        let date = start.formatted(.dateTime.month().day())
+        let lastDay = isAllDay && end > start ? end.addingTimeInterval(-1) : end
+        if isAllDay {
+            if Calendar.current.isDate(start, inSameDayAs: lastDay) {
+                return "\(date) · All day"
+            }
+            return "\((start..<lastDay).formatted(.interval.month().day())) · All day"
+        }
+        guard end > start else { return "\(date) · \(start.formatted(date: .omitted, time: .shortened))" }
+        if Calendar.current.isDate(start, inSameDayAs: end) {
+            return "\(date) · \((start..<end).formatted(.interval.hour().minute()))"
+        }
+        return (start..<end).formatted(.interval.month().day().hour().minute())
+    }
+}
+
+struct Timeline: Sendable {
+    let calendars: [EventCalendar]
+    let events: [CalendarEvent]
+    let readableFrom: Date?
+}
