@@ -279,9 +279,9 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 72S993BNAV;
 				INFOPLIST_FILE = "$(SRCROOT)/Heart Calendar/Info.plist";
-				CURRENT_PROJECT_VERSION = 1358;
+				CURRENT_PROJECT_VERSION = 1359;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.andrewfinke.heart-calendar";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 6.0;
@@ -298,9 +298,9 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 72S993BNAV;
 				INFOPLIST_FILE = "$(SRCROOT)/Heart Calendar/Info.plist";
-				CURRENT_PROJECT_VERSION = 1358;
+				CURRENT_PROJECT_VERSION = 1359;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.andrewfinke.heart-calendar";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 6.0;
