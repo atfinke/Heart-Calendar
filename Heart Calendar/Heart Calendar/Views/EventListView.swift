@@ -33,7 +33,7 @@ struct EventListView: View {
                             .padding(.vertical, 8)
                     }
                     Section {
-                        ForEach(model.measured) { event in
+                        ForEach(model.measured, id: \.rowID) { event in
                             Button { compare(event) } label: {
                                 EventRow(event: event, reference: model.selectedEvent)
                             }
@@ -51,7 +51,7 @@ struct EventListView: View {
                         .padding(.top, 20)
                         .padding(.bottom, 10)
                         .accessibilityAddTraits(.isHeader)
-                    ForEach(model.missing) { event in
+                    ForEach(model.missing, id: \.rowID) { event in
                         EventRow(event: event, reference: nil)
                     }
                 }
@@ -65,6 +65,7 @@ struct EventListView: View {
         .refreshable { await model.reload().value }
         .onChange(of: phase, initial: true) { _, current in
             if current == .active { model.reload() }
+            if current == .background { model.suspend() }
         }
         .onReceive(storeChanges) { _ in
             if phase == .active { model.reload() }
@@ -179,8 +180,8 @@ struct EventListView: View {
                     action: "This Week") { model.show(.week, containing: nil) }
         } else {
             message("No Matching Readings", symbol: "heart",
-                    detail: "Check for heart rate readings during these events. " +
-                        "In Health, open your profile, then Apps and Heart Calendar to review access.",
+                    detail: "Check Health for readings during these events. To review access, " +
+                        "open Settings → Privacy & Security → Health → Heart Calendar.",
                     action: "Previous \(model.window.period.title)", perform: previous)
         }
     }
@@ -210,4 +211,9 @@ struct EventListView: View {
         UserDefaults.standard.set(version, forKey: "reviewVersion")
         requestReview()
     }
+}
+
+private extension CalendarEvent {
+    // The lazy stack can reuse a measured button for the same event after access changes.
+    var rowID: String { (bpm == nil ? "missing/" : "measured/") + id }
 }

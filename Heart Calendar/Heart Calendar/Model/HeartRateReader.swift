@@ -63,7 +63,8 @@ struct HeartRateReader: Sendable {
             let result = try await query.result(for: store)
             guard let bpm = result?.averageQuantity()?.doubleValue(for: unit),
                   bpm.isFinite, bpm >= 1, bpm < Double(Int.max) else { return nil }
-            return Int(bpm)
+            // Unit conversion can put an exact average just below a whole BPM.
+            return Int(bpm.rounded())
         } catch let error as HKError where error.code == .errorNoData {
             return nil
         }

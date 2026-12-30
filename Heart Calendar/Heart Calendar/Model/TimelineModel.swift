@@ -82,6 +82,13 @@ final class TimelineModel {
         loadingTask?.cancel()
     }
 
+    func suspend() {
+        cancel()
+        // Health access can change in Settings. Never display the old readings on return.
+        resetEvents(keepingSelection: true)
+        isLoading = true
+    }
+
     @discardableResult
     func reload(clear: Bool = false) -> Task<Void, Never> {
         loadingTask?.cancel()
@@ -115,8 +122,8 @@ final class TimelineModel {
         return task
     }
 
-    private func resetEvents() {
-        selection = nil
+    private func resetEvents(keepingSelection: Bool = false) {
+        if !keepingSelection { selection = nil }
         measured = []
         missing = []
         readableFrom = nil
