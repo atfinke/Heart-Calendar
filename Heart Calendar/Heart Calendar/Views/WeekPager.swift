@@ -31,8 +31,26 @@ struct WeekPager<Content: View>: View {
             }
             .scrollTargetLayout()
         }
-        // A side status bar is outside the page width, but inside the scroll view.
-        .mask { Rectangle().ignoresSafeArea(.container, edges: .vertical) }
+        // The side status bar must stay clear, with a short feather inside
+        // the page edge. Leave ordinary portrait edges and vertical scrolling unchanged.
+        .mask {
+            GeometryReader { geometry in
+                let width = max(geometry.size.width, 1)
+                let leading = min(16, geometry.safeAreaInsets.leading, width / 2) / width
+                let trailing = min(16, geometry.safeAreaInsets.trailing, width / 2) / width
+                if leading > 0 || trailing > 0 {
+                    LinearGradient(stops: [
+                        .init(color: leading > 0 ? .clear : .white, location: 0),
+                        .init(color: .white, location: leading),
+                        .init(color: .white, location: 1 - trailing),
+                        .init(color: trailing > 0 ? .clear : .white, location: 1)
+                    ], startPoint: .leading, endPoint: .trailing)
+                } else {
+                    Rectangle()
+                }
+            }
+            .ignoresSafeArea(.container, edges: .vertical)
+        }
         .contentShape(.rect)
         .scrollIndicators(.hidden, axes: .horizontal)
         .scrollTargetBehavior(.paging)
