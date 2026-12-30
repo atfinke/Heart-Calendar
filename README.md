@@ -4,7 +4,7 @@ Heart Calendar shows your average heart rate during each calendar event. Each ba
 
 ## Run the app
 
-Open `Heart Calendar.xcworkspace` in Xcode 27 with the iOS 27 SDK. Choose the **Heart Calendar** scheme and run on an iPhone with iOS 17 or later. The app reads calendar events and heart rate samples on the device. It never edits either store. iOS requires full calendar access to read events.
+Open `Heart Calendar.xcworkspace` in Xcode 27 with the iOS 27 SDK. Choose the **Heart Calendar** scheme and run on an iPhone with iOS 26 or later. The app reads calendar events and heart rate samples on the device. It never edits either store. iOS requires full calendar access to read events.
 
 Each event appears in the period when it starts. Averages use only readings taken during that event. Overlapping events can share readings. The calendar button lets you choose calendars and hide events without readings.
 

@@ -35,7 +35,7 @@ struct PeriodPicker: View {
                 step(1, symbol: "chevron.forward")
                     .disabled(model.isCurrent)
             }
-            .controlSurface(Capsule())
+            .glassEffect()
         }
     }
 

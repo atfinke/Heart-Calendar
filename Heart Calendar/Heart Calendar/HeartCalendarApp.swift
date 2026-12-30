@@ -25,7 +25,9 @@ private struct RootView: View {
             case .checking:
                 ProgressView("Checking access…")
             case .ready:
-                EventListView()
+                EventListView {
+                    access = calendarStep ?? .ready
+                }
             default:
                 OnboardingView(step: access, busy: isRequesting, failed: requestFailed) {
                     Task { await connect() }
@@ -34,11 +36,6 @@ private struct RootView: View {
         }
         .task(id: phase) {
             if phase == .active { await checkAccess() }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
-            if !isRequesting, access == .ready, let problem = calendarStep {
-                access = problem
-            }
         }
     }
 

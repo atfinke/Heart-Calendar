@@ -113,7 +113,7 @@ struct OnboardingView: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 30)
                 }
-                .primaryAction()
+                .buttonStyle(.glassProminent)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .disabled(busy)

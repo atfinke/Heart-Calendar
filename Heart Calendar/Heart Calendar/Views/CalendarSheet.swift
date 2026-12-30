@@ -1,20 +1,12 @@
 import SwiftUI
 
 struct CalendarSheet: View {
-    let model: TimelineModel
+    @Bindable var model: TimelineModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var selection: Set<String>?
-    @State private var hideMissing: Bool
-
-    init(model: TimelineModel) {
-        self.model = model
-        _selection = State(initialValue: model.selectedCalendars)
-        _hideMissing = State(initialValue: model.hideMissing)
-    }
 
     private var all: Set<String> { Set(model.calendars.map(\.id)) }
-    private var enabled: Set<String> { (selection ?? all).intersection(all) }
+    private var enabled: Set<String> { (model.selectedCalendars ?? all).intersection(all) }
 
     var body: some View {
         NavigationStack {
@@ -29,14 +21,14 @@ struct CalendarSheet: View {
                         Spacer()
                         if !all.isEmpty {
                             Button(enabled == all ? "Deselect All" : "Select All") {
-                                selection = enabled == all ? [] : nil
+                                model.selectCalendars(enabled == all ? [] : nil)
                             }
                             .textCase(nil)
                         }
                     }
                 }
                 Section {
-                    Toggle("Hide events without readings", isOn: $hideMissing)
+                    Toggle("Hide events without readings", isOn: $model.hideMissing)
                 } footer: {
                     Text("Each event appears on its start day. Its average uses readings taken during the event.")
                 }
@@ -50,9 +42,6 @@ struct CalendarSheet: View {
             }
         }
         .presentationDetents(detents)
-        .onDisappear {
-            model.apply(calendars: selection, hideMissing: hideMissing)
-        }
     }
 
     private var detents: Set<PresentationDetent> {
@@ -71,7 +60,7 @@ struct CalendarSheet: View {
             } else {
                 updated.insert(calendar.id)
             }
-            selection = updated == all ? nil : updated
+            model.selectCalendars(updated == all ? nil : updated)
         } label: {
             HStack(spacing: 12) {
                 Circle().fill(calendar.color).frame(width: 11, height: 11)

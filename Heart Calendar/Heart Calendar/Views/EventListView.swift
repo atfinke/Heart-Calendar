@@ -1,9 +1,9 @@
-import Combine
-import EventKit
 import StoreKit
 import SwiftUI
 
 struct EventListView: View {
+    let onCalendarAccessLost: @MainActor () -> Void
+
     @Environment(\.scenePhase) private var phase
     @Environment(\.requestReview) private var requestReview
     @State private var model = TimelineModel()
@@ -41,7 +41,7 @@ struct EventListView: View {
                             .accessibilityHint(model.selection == event.id ? "Stop comparing" : "Compare heart rates")
                         }
                     } header: {
-                        sorting
+                        sorting.transaction { $0.animation = nil }
                     }
                 }
                 if !model.hideMissing && !model.missing.isEmpty {
@@ -64,23 +64,12 @@ struct EventListView: View {
         .background { HeartBackground(height: model.window.period == .week ? 330 : 160) }
         .refreshable { await model.reload().value }
         .onChange(of: phase, initial: true) { _, current in
-            if current == .active { model.reload() }
+            if current == .active { model.activate(onCalendarAccessLost: onCalendarAccessLost) }
             if current == .background { model.suspend() }
         }
-        .onReceive(storeChanges) { _ in
-            if phase == .active { model.reload() }
-        }
-        .onDisappear { model.cancel() }
+        .onDisappear { model.suspend() }
         .sheet(isPresented: $showingCalendars) { CalendarSheet(model: model) }
         .sensoryFeedback(.selection, trigger: model.selection)
-    }
-
-    private var storeChanges: some Publisher<Notification, Never> {
-        Publishers.Merge(
-            NotificationCenter.default.publisher(for: .EKEventStoreChanged),
-            NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
-        )
-        .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
     }
 
     private var heading: some View {
@@ -98,7 +87,7 @@ struct EventListView: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .controlSurface(Circle())
+            .glassEffect(.regular.interactive(), in: .circle)
             .accessibilityLabel("Calendars")
         }
         .padding(.top, 12)
@@ -147,7 +136,7 @@ struct EventListView: View {
                 .accessibilityLabel("Average beats per minute")
             }
         }
-        .background(Color(.systemBackground))
+        .background(.background)
     }
 
     private var availabilityNote: String? {
@@ -203,7 +192,9 @@ struct EventListView: View {
     }
 
     private func compare(_ event: CalendarEvent) {
-        model.toggle(event)
+        withAnimation(.snappy(duration: 0.22)) {
+            model.toggle(event)
+        }
         guard model.selection == nil, model.measured.count > 1,
               Date.now.timeIntervalSince(appearance) > 120 else { return }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
