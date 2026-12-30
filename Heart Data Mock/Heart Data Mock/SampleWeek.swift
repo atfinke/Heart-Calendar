@@ -33,12 +33,9 @@ enum SampleWeek {
 
         Activity(source: .personal, title: "School Drop-Off", day: 1, hour: 8, duration: 30, bpm: 86),
         Activity(source: .work, title: "Team Presentation", day: 1, hour: 10, duration: 30, bpm: 108),
-        Activity(source: .work, title: "Lunch with the Team", day: 1, hour: 12, duration: 60, bpm: 79),
         Activity(source: .personal, title: "Movie Night", day: 1, hour: 19, duration: 120, bpm: 65),
 
-        Activity(source: .fitness, title: "Morning Walk", day: 2, hour: 7, duration: 30, bpm: 97),
         Activity(source: .work, title: "Daily Standup", day: 2, hour: 9, duration: 15, bpm: 78),
-        Activity(source: .work, title: "Focus Time", day: 2, hour: 10, duration: 90, bpm: 64),
         Activity(source: .work, title: "Walking Meeting", day: 2, hour: 12, duration: 30, bpm: 95),
         Activity(source: .work, title: "Design Review", day: 2, hour: 14, duration: 45, bpm: 81),
         Activity(source: .personal, title: "Piano Lesson", day: 2, hour: 18, duration: 45, bpm: 72),
