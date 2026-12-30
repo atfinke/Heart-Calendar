@@ -13,9 +13,9 @@ Each event appears in the period when it starts. Averages use only readings take
 1. In a disposable iPhone simulator, run the **Heart Data Mock** scheme and tap **Add Sample Week**. Allow calendar access and heart rate writes for this helper.
 2. Run **Heart Calendar** on the same simulator. Allow calendar access and heart rate reads. The past 30 days option on iOS 27 covers the example.
 3. Use the calendar button to select the three calendars marked **Sample**. Choose **Week** in the date menu and move back one week.
-4. Tap **Tennis** at 135 BPM. **Track** should show 156 BPM and a difference of +21.
+4. Tap **Tennis** at 135 BPM. **5K Run** should show 156 BPM and a difference of +21.
 
-The simulator-only helper adds seven events and 21 synthetic readings for the previous calendar week. It never erases other calendars. Use a fresh simulator to keep the results separate from other samples.
+The simulator-only helper adds 12 events across all seven days of the previous week and 36 synthetic heart rate readings. It never erases other calendars. Use a fresh simulator to keep the results separate from other samples.
 
 <details>
 <summary>Original interface</summary>

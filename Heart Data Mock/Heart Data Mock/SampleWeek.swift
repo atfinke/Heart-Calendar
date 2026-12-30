@@ -4,15 +4,15 @@ import UIKit
 
 enum SampleWeek {
     private enum Source: String, CaseIterable {
-        case workout = "Workout"
-        case life = "Life"
-        case classes = "NU Classes"
+        case fitness = "Fitness"
+        case personal = "Personal"
+        case work = "Work"
 
         var color: UIColor {
             switch self {
-            case .workout: .systemGreen
-            case .life: .systemBlue
-            case .classes: .systemPurple
+            case .fitness: .systemGreen
+            case .personal: .systemBlue
+            case .work: .systemPurple
             }
         }
     }
@@ -28,13 +28,18 @@ enum SampleWeek {
     }
 
     private static let activities = [
-        Activity(source: .workout, title: "Tennis", day: 0, hour: 15, duration: 90, bpm: 135),
-        Activity(source: .life, title: "Submit App", day: 1, hour: 12, minute: 30, duration: 30, bpm: 66),
-        Activity(source: .classes, title: "EECS 315: SIG", day: 1, hour: 16, duration: 60, bpm: 85),
-        Activity(source: .workout, title: "Track", day: 2, hour: 7, duration: 120, bpm: 156),
-        Activity(source: .life, title: "Game Night", day: 3, hour: 22, duration: 90, bpm: 72),
-        Activity(source: .classes, title: "EECS 315: Discussion", day: 4, hour: 14, duration: 180, bpm: 60),
-        Activity(source: .life, title: "Apple Event", day: 6, hour: 10, duration: 150, bpm: 92)
+        Activity(source: .fitness, title: "Morning Yoga", day: 0, hour: 9, duration: 60, bpm: 91),
+        Activity(source: .personal, title: "Brunch with Sam", day: 0, hour: 11, duration: 90, bpm: 74),
+        Activity(source: .work, title: "Team Presentation", day: 1, hour: 10, duration: 30, bpm: 108),
+        Activity(source: .personal, title: "Movie Night", day: 1, hour: 19, duration: 120, bpm: 65),
+        Activity(source: .work, title: "Design Review", day: 2, hour: 14, duration: 45, bpm: 81),
+        Activity(source: .fitness, title: "Tennis", day: 3, hour: 17, minute: 30, duration: 60, bpm: 135),
+        Activity(source: .personal, title: "Walk the Dog", day: 4, hour: 7, minute: 30, duration: 30, bpm: 98),
+        Activity(source: .personal, title: "Family Dinner", day: 4, hour: 18, duration: 90, bpm: 75),
+        Activity(source: .personal, title: "Coffee with Maya", day: 5, hour: 10, duration: 45, bpm: 77),
+        Activity(source: .personal, title: "Concert", day: 5, hour: 20, duration: 120, bpm: 116),
+        Activity(source: .fitness, title: "5K Run", day: 6, hour: 8, duration: 30, bpm: 156),
+        Activity(source: .personal, title: "Book Club", day: 6, hour: 15, duration: 60, bpm: 69)
     ]
 
     enum Problem: LocalizedError {
@@ -70,13 +75,14 @@ enum SampleWeek {
         let calendars = try sampleCalendars(in: store, source: local)
         let unit = HKUnit.count().unitDivided(by: .minute())
         var samples: [HKQuantitySample] = []
-        for (index, activity) in activities.enumerated() {
-            let identifier = "heart-calendar-sample://week/\(Int(start.timeIntervalSince1970))/\(index)"
-            guard let marker = URL(string: identifier),
-                  let day = calendar.date(byAdding: .day, value: activity.day, to: start),
+        for activity in activities {
+            guard let day = calendar.date(byAdding: .day, value: activity.day, to: start),
                   let date = calendar.date(bySettingHour: activity.hour, minute: activity.minute, second: 0, of: day)
             else { throw Problem.localStore }
 
+            // Each sample has a distinct start time, independent of its position in the fixture.
+            let identifier = "heart-calendar-sample://event/\(Int(date.timeIntervalSince1970))"
+            guard let marker = URL(string: identifier) else { throw Problem.localStore }
             if !markers.contains(marker) {
                 let event = EKEvent(eventStore: store)
                 event.calendar = calendars[activity.source]

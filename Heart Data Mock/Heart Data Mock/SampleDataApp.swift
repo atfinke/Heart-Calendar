@@ -24,13 +24,13 @@ private struct SampleWeekView: View {
         NavigationStack {
             Form {
                 Section {
-                    Label("Workout", systemImage: "figure.run").foregroundStyle(.green)
-                    Label("Life", systemImage: "calendar").foregroundStyle(.blue)
-                    Label("NU Classes", systemImage: "book.fill").foregroundStyle(.purple)
+                    Label("Fitness", systemImage: "figure.run").foregroundStyle(.green)
+                    Label("Personal", systemImage: "calendar").foregroundStyle(.blue)
+                    Label("Work", systemImage: "briefcase.fill").foregroundStyle(.purple)
                 } header: {
                     Text("Last week")
                 } footer: {
-                    Text("Adds seven events in three local sample calendars and 21 synthetic heart rate readings. " +
+                    Text("Adds 12 events in three local sample calendars and 36 synthetic heart rate readings. " +
                          "Use a disposable simulator. This never deletes existing data.")
                 }
 
