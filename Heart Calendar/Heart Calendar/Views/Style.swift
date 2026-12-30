@@ -16,6 +16,32 @@ struct HeartBackground: View {
     }
 }
 
+struct CalendarNotice: View {
+    let title: String
+    let symbol: String
+    let detail: String
+    let action: String
+    let perform: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(title, systemImage: symbol)
+        } description: {
+            Text(detail)
+                .fixedSize(horizontal: false, vertical: true)
+        } actions: {
+            Button(action: perform) {
+                Text(action)
+                    .font(.headline)
+                    .padding(.horizontal, 8)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+        }
+    }
+}
+
 struct HeartBar: View {
     let height: CGFloat
     var muted = false

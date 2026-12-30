@@ -5,6 +5,7 @@ struct EventListView: View {
     let onCalendarAccessLost: @MainActor () -> Void
 
     @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var openURL
     @Environment(\.requestReview) private var requestReview
     @State private var model = TimelineModel()
     @State private var showingCalendars = false
@@ -24,9 +25,10 @@ struct EventListView: View {
                 }
                 if model.measured.isEmpty {
                     emptyState
+                        .padding(.top, 32)
                 } else {
-                    if let limit = availabilityNote {
-                        Label(limit, systemImage: "heart.text.clipboard")
+                    if let start = model.readableFrom, start > model.window.interval.start {
+                        Label(historyNote(from: start), systemImage: "heart.text.clipboard")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -45,7 +47,7 @@ struct EventListView: View {
                     }
                 }
                 if !model.hideMissing && !model.missing.isEmpty {
-                    Text("No Heart Rate Readings")
+                    Text(model.measured.isEmpty ? "Events" : "No Heart Rate Readings")
                         .font(.headline)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 20)
@@ -139,52 +141,61 @@ struct EventListView: View {
         .background(.background)
     }
 
-    private var availabilityNote: String? {
-        guard let date = model.readableFrom, date > model.window.interval.start else { return nil }
+    private func historyNote(from date: Date) -> String {
         let start = date.formatted(date: .abbreviated, time: .shortened)
         return "Health is sharing heart rate readings from \(start) onward."
     }
 
     @ViewBuilder private var emptyState: some View {
         if model.isLoading {
-            ProgressView("Matching events…").padding(.top, 80)
+            ProgressView("Matching events…").padding(.top, 48)
         } else if model.failed {
-            message("Couldn’t Load Events", symbol: "arrow.clockwise",
-                    detail: "Unlock your iPhone and try again. You can also review access in Calendar and Health.",
-                    action: "Try Again") { model.reload() }
+            CalendarNotice(title: "Couldn’t Load Events", symbol: "arrow.clockwise",
+                           detail: "Unlock your iPhone and try again. You can also check Calendar and Health access.",
+                           action: "Try Again") { model.reload() }
         } else if model.calendars.isEmpty {
-            message("No Calendars", symbol: "calendar",
-                    detail: "Add a calendar in the Calendar app, then come back to see your events.",
-                    action: "Refresh") { model.reload() }
+            CalendarNotice(title: "No Calendars", symbol: "calendar",
+                           detail: "Add a calendar in the Calendar app, then come back to see your events.",
+                           action: "Refresh") { model.reload() }
         } else if !model.hasSelection {
-            message("Choose Calendars", symbol: "calendar",
-                    detail: "Select the calendars you want to match with heart rate readings.",
-                    action: "Choose Calendars") { showingCalendars = true }
+            CalendarNotice(title: "No Calendars Selected", symbol: "calendar",
+                           detail: "Choose which calendars to match with your heart rate.",
+                           action: "Choose Calendars") { showingCalendars = true }
         } else if model.missing.isEmpty {
-            message("No Events", symbol: "calendar",
-                    detail: "Only events that have started appear here. Try an earlier date or choose more calendars.",
-                    action: "Previous \(model.window.period.title)", perform: previous)
-        } else if let limit = availabilityNote {
-            message("Limited Heart Rate History", symbol: "heart", detail: limit,
-                    action: "This Week") { model.show(.week, containing: nil) }
+            CalendarNotice(title: "No Events", symbol: "calendar",
+                           detail: "Only events that have started appear here. " +
+                            "Try an earlier date or choose more calendars.",
+                           action: "Previous \(model.window.period.title)", perform: previous)
+        } else if let start = model.readableFrom {
+            noReadings(since: start)
         } else {
-            message("No Matching Readings", symbol: "heart",
-                    detail: "Check Health for readings during these events. To review access, " +
-                        "open Settings → Privacy & Security → Health → Heart Calendar.",
-                    action: "Previous \(model.window.period.title)", perform: previous)
+            // HealthKit returns the same empty result for absent readings and denied read access.
+            CalendarNotice(title: "No Matching Readings", symbol: "heart",
+                           detail: "Try another date or check Heart Rate access in Settings under " +
+                            "Privacy & Security → Health → Heart Calendar.",
+                           action: "Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
         }
     }
 
-    private func message(_ title: String, symbol: String, detail: String, action: String,
-                         perform: @escaping () -> Void) -> some View {
-        ContentUnavailableView {
-            Label(title, systemImage: symbol)
-        } description: {
-            Text(detail)
-        } actions: {
-            Button(action, action: perform).buttonStyle(.bordered)
+    private func noReadings(since start: Date) -> CalendarNotice {
+        let noSamples = "Health didn’t share any heart rate readings for these events. Try another date."
+        if model.window.interval.start > start {
+            return CalendarNotice(title: "No Matching Readings", symbol: "heart", detail: noSamples,
+                                  action: "Previous \(model.window.period.title)", perform: previous)
         }
-        .padding(.top, 32)
+
+        // An earlier period would be entirely outside the shared history.
+        let outsideHistory = model.missing.allSatisfy { $0.end <= start }
+        let title = outsideHistory ? "Limited Heart Rate History" : "No Matching Readings"
+        let detail = outsideHistory ? historyNote(from: start) : noSamples
+        if model.isCurrent && model.window.period == .week {
+            return CalendarNotice(title: title, symbol: "heart", detail: detail,
+                                  action: "Choose Calendars") { showingCalendars = true }
+        }
+        return CalendarNotice(title: title, symbol: "heart", detail: detail,
+                              action: "This Week") { model.show(.week, containing: nil) }
     }
 
     private func previous() {

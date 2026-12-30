@@ -17,12 +17,7 @@ struct HeartRateReader: Sendable {
 
     func measure(_ timeline: Timeline, through now: Date) async throws -> Timeline {
         guard !timeline.events.isEmpty else { return timeline }
-        let earliest: Date?
-        if #available(iOS 27, *) {
-            earliest = try await store.earliestAuthorizedSampleDate(for: [heartRate])[heartRate]
-        } else {
-            earliest = nil
-        }
+        let earliest = try await store.earliestAuthorizedSampleDate(for: [heartRate])[heartRate]
 
         // Bound outstanding statistics queries even for a full year of appointments.
         var events = timeline.events

@@ -13,6 +13,29 @@ struct OnboardingView: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        Group {
+            switch step {
+            case .settings:
+                CalendarNotice(title: "Calendar Access Needed", symbol: "calendar.badge.exclamationmark",
+                               detail: "In Settings, open Privacy & Security → Calendars → Heart Calendar " +
+                                "and choose Full Access.",
+                               action: "Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            case .restricted:
+                ContentUnavailableView("Calendar Access Restricted", systemImage: "lock",
+                                       description: Text("This iPhone doesn’t allow access to calendar events."))
+            case .unavailable:
+                ContentUnavailableView("Health Unavailable", systemImage: "heart.slash",
+                                       description: Text("Use Heart Calendar on an iPhone with Apple Health."))
+            default:
+                welcome
+            }
+        }
+        .background { HeartBackground() }
+    }
+
+    private var welcome: some View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 24) {
@@ -22,7 +45,7 @@ struct OnboardingView: View {
                         Text("Heart Calendar")
                             .font(.largeTitle.bold())
                             .accessibilityAddTraits(.isHeader)
-                        Text("See your average heart rate during each calendar event. Tap an event to compare.")
+                        Text("Each bar shows your average heart rate during one event. Tap an event to compare.")
                             .font(.title3)
                             .foregroundStyle(.secondary)
                     }
@@ -45,29 +68,15 @@ struct OnboardingView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background { HeartBackground() }
     }
 
-    @ViewBuilder private var permissions: some View {
+    private var permissions: some View {
         VStack(alignment: .leading, spacing: 24) {
-            switch step {
-            case .settings:
-                permission("Calendar access is off", symbol: "calendar.badge.exclamationmark",
-                           detail: "In Settings, open Privacy & Security → Calendars → Heart Calendar, " +
-                            "then choose Full Access.")
-            case .restricted:
-                permission("Calendar access is restricted", symbol: "lock.fill",
-                           detail: "This iPhone’s restrictions prevent Heart Calendar from reading events.")
-            case .unavailable:
-                permission("Health isn’t available", symbol: "heart.slash.fill",
-                           detail: "Use Heart Calendar on an iPhone with access to Apple Health.")
-            default:
-                permission("Calendars", symbol: step == .health ? "checkmark.circle.fill" : "calendar",
-                           detail: step == .health ? "Calendar access is on." :
-                            "Full access lets Heart Calendar read event names and times. It never edits events.")
-                permission("Heart Rate", symbol: "heart.fill",
-                           detail: "Heart Calendar reads only your heart rate from Apple Health.")
-            }
+            permission("Calendars", symbol: step == .health ? "checkmark.circle.fill" : "calendar",
+                       detail: step == .health ? "Calendar access is on." :
+                        "Full access lets Heart Calendar read event names and times. It never edits events.")
+            permission("Heart Rate", symbol: "heart.fill",
+                       detail: "Heart Calendar reads only your heart rate from Apple Health.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -95,29 +104,25 @@ struct OnboardingView: View {
             Label("Matched privately on this iPhone", systemImage: "lock.fill")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            if step != .restricted && step != .unavailable {
-                Button {
-                    if step == .settings, let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    } else {
-                        connect()
-                    }
-                } label: {
-                    Group {
+            Button(action: connect) {
+                Text("Continue")
+                    .font(.headline)
+                    .opacity(busy ? 0 : 1)
+                    .frame(maxWidth: .infinity, minHeight: 30)
+                    .overlay {
                         if busy {
-                            ProgressView().accessibilityLabel("Connecting")
-                        } else {
-                            Text(step == .settings ? "Open Settings" : "Continue")
+                            ProgressView()
+                                .controlSize(.regular)
+                                .tint(.white)
                         }
                     }
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 30)
-                }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .disabled(busy)
             }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .allowsHitTesting(!busy)
+            .accessibilityLabel(busy ? "Connecting" : "Continue")
+            .accessibilityRespondsToUserInteraction(!busy)
         }
     }
 }
