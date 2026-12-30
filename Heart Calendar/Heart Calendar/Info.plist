@@ -28,6 +28,8 @@
 	<string>Heart Calendar reads event names and times to match them with your heart rate. It never changes your calendars.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Heart Calendar reads your heart rate to show your average beats per minute during each event.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Heart Calendar reads your heart rate to calculate an average for each calendar event. It never adds or changes data in Apple Health.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
